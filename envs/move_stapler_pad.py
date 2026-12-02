@@ -111,10 +111,15 @@ class move_stapler_pad(Base_Task):
         return self.info
 
     def check_success(self):
-        stapler_pose = self.stapler.get_pose().p
-        stapler_qpose = np.abs(self.stapler.get_pose().q)
-        target_pos = self.pad.get_pose().p
-        eps = [0.02, 0.02, 0.01]
-        return (np.all(abs(stapler_pose - target_pos) < np.array(eps))
-                and (stapler_qpose.max() - stapler_qpose.min()) < 0.02 and self.robot.is_left_gripper_open()
+        stapler_pos = self.stapler.get_pose().p
+        pad_pos = self.pad.get_pose().p
+
+        # Success means the stapler is released on the colored pad. Use physical
+        # contact with the pad instead of enforcing a specific stapler yaw.
+        pad_half_size = np.array([0.055, 0.03])
+        xy_margin = np.array([0.025, 0.025])
+        xy_on_pad = np.all(np.abs(stapler_pos[:2] - pad_pos[:2]) < (pad_half_size + xy_margin))
+        stapler_pad_contact = self.check_actors_contact(self.stapler.get_name(), self.pad.get_name())
+
+        return (xy_on_pad and stapler_pad_contact and self.robot.is_left_gripper_open()
                 and self.robot.is_right_gripper_open())

@@ -28,3 +28,5 @@ envs/curobo/*
 
 /*.json*
 /*.txt
+# demo-icl: pixi environment
+.pixi/
